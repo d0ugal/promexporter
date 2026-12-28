@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.14.79](https://github.com/d0ugal/promexporter/compare/v1.14.78...v1.14.79) (2026-12-28)
+
+
+### Bug Fixes
+
+* update go toolchain directive to v1.27.5 ([#488](https://github.com/d0ugal/promexporter/issues/488)) ([a518c2b](https://github.com/d0ugal/promexporter/commit/a518c2b96edd1de3043b9d6dc16b7def633b54f7))
+* update module github.com/gin-gonic/gin to v1.13.0 ([#491](https://github.com/d0ugal/promexporter/issues/491)) ([70630e3](https://github.com/d0ugal/promexporter/commit/70630e3a1ebe5210ebb70e62bfd904e0e7f8e520))
+
 ## [1.14.78](https://github.com/d0ugal/promexporter/compare/v1.14.77...v1.14.78) (2026-11-18)
 
 
