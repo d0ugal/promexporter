@@ -3,7 +3,7 @@
 .PHONY: help test lint fmt build clean lint-only dev-tag
 
 # Docker image versions
-GOLANGCI_LINT_VERSION := v2.15.0
+GOLANGCI_LINT_VERSION := v2.16.0
 
 # Default target
 help:
