@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.14.80](https://github.com/d0ugal/promexporter/compare/v1.14.79...v1.14.80) (2026-12-29)
+
+
+### Bug Fixes
+
+* update module golang.org/x/crypto to v0.62.0 ([#492](https://github.com/d0ugal/promexporter/issues/492)) ([49c19c9](https://github.com/d0ugal/promexporter/commit/49c19c9917e3b410f7afcd50e0901a6705c020e3))
+* update module google.golang.org/grpc to v1.86.0 ([#495](https://github.com/d0ugal/promexporter/issues/495)) ([1f1f7db](https://github.com/d0ugal/promexporter/commit/1f1f7db09b794ea7715f769a1ef7003373046628))
+* update opentelemetry-go monorepo to v1.48.0 ([#496](https://github.com/d0ugal/promexporter/issues/496)) ([005bfe6](https://github.com/d0ugal/promexporter/commit/005bfe6e29775ef629c7c3beddb99151ff195829))
+* update opentelemetry-go-contrib monorepo to v0.73.0 ([#497](https://github.com/d0ugal/promexporter/issues/497)) ([07e6b07](https://github.com/d0ugal/promexporter/commit/07e6b07e340e114f2cb8985596245ff919ea377d))
+
 ## [1.14.79](https://github.com/d0ugal/promexporter/compare/v1.14.78...v1.14.79) (2026-12-28)
 
 
