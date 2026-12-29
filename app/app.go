@@ -130,7 +130,7 @@ func (a *App) Build() *App {
 		// because the OTel runtime instrumentation pushes via the global
 		// meter provider that NewTracer sets up).
 		// This automatically collects Go runtime metrics (GC, memory, goroutines, etc.)
-		if err := runtime.Start(runtime.WithMinimumReadMemStatsInterval(time.Second)); err != nil {
+		if err := runtime.Start(runtime.WithMinimumRefreshInterval(time.Second)); err != nil {
 			slog.Warn("Failed to start runtime metrics collection", "error", err)
 		} else {
 			slog.Info("Runtime metrics collection enabled")

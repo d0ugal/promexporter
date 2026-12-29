@@ -2,6 +2,9 @@ package app
 
 import (
 	"context"
+	"log/slog"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -135,6 +138,54 @@ func TestGetTracer_NonNilWhenDisabled(t *testing.T) {
 	}
 
 	cs.End()
+}
+
+func TestBuild_StartsRuntimeMetricsWhenTracingEnabled(t *testing.T) {
+	// Build logs to stdout, so capture it to see whether the metrics started.
+	logs, err := os.Create(filepath.Join(t.TempDir(), "stdout"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	stdout, logger := os.Stdout, slog.Default()
+	os.Stdout = logs
+
+	t.Cleanup(func() {
+		os.Stdout = stdout
+
+		slog.SetDefault(logger)
+
+		_ = logs.Close()
+	})
+
+	enabled := true
+	app := New("test-exporter").
+		WithConfig(&mockConfig{
+			logging: &config.LoggingConfig{Level: "info", Format: "json"},
+			server:  &config.ServerConfig{Host: "localhost", Port: 8080},
+			tracing: &config.TracingConfig{
+				Enabled:     &enabled,
+				ServiceName: "test-exporter",
+				Endpoint:    "http://localhost:4318/v1/traces",
+			},
+		}).
+		WithMetrics(metrics.NewRegistry("runtime_metrics_test_info")).
+		Build()
+
+	t.Cleanup(func() { _ = app.GetTracer().Shutdown(context.Background()) })
+
+	if !app.GetTracer().IsEnabled() {
+		t.Error("expected tracing to be enabled")
+	}
+
+	output, err := os.ReadFile(logs.Name())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(string(output), "Runtime metrics collection enabled") {
+		t.Errorf("runtime metrics did not start; logs:\n%s", output)
+	}
 }
 
 func TestWithoutVersionInfo(t *testing.T) {
