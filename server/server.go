@@ -86,8 +86,14 @@ func New(cfg ConfigInterface, metricsRegistry *metrics.Registry, exporterName st
 // customGinLogger creates a custom Gin logger that uses slog
 func customGinLogger() gin.HandlerFunc {
 	return gin.LoggerWithFormatter(func(param gin.LogFormatterParams) string {
-		// Use slog to log the request
-		slog.Info("HTTP request",
+		// A healthy exporter is scraped and probed several times a minute, which
+		// would drown out everything else, so only log those when debugging.
+		level := slog.LevelInfo
+		if param.StatusCode < http.StatusBadRequest && (param.Path == "/metrics" || param.Path == "/health") {
+			level = slog.LevelDebug
+		}
+
+		slog.Log(param.Request.Context(), level, "HTTP request",
 			"method", param.Method,
 			"path", param.Path,
 			"status", param.StatusCode,
