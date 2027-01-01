@@ -216,14 +216,26 @@ func (a *App) Run() error {
 	sigChan := make(chan os.Signal, 1)
 	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
 
+	shutdownDone := make(chan struct{})
+
 	go func() {
+		defer close(shutdownDone)
+
 		<-sigChan
+		// From here a second signal kills the process in the usual way.
+		signal.Stop(sigChan)
 		slog.Info("Shutting down gracefully...")
 		cancel()
 
 		// Stop collectors
 		for _, collector := range a.collectors {
 			collector.Stop()
+		}
+
+		// Shutdown server, letting a scrape in progress finish. Tracing goes
+		// after it, so that the scrape's own span is exported too.
+		if err := a.server.Shutdown(); err != nil {
+			slog.Error("Failed to shutdown server gracefully", "error", err)
 		}
 
 		// Shutdown tracing
@@ -240,11 +252,6 @@ func (a *App) Run() error {
 		if a.profiler != nil {
 			a.profiler.Stop()
 		}
-
-		// Shutdown server
-		if err := a.server.Shutdown(); err != nil {
-			slog.Error("Failed to shutdown server gracefully", "error", err)
-		}
 	}()
 
 	// Start server. http.ErrServerClosed is the expected return after a
@@ -253,6 +260,10 @@ func (a *App) Run() error {
 		slog.Error("Server failed", "error", err)
 		return err
 	}
+
+	// The server returns as soon as it stops listening. Returning now would end
+	// the process with requests and the last spans still in flight.
+	<-shutdownDone
 
 	return nil
 }

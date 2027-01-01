@@ -71,6 +71,15 @@ func New(cfg ConfigInterface, metricsRegistry *metrics.Registry, exporterName st
 
 	server.setupRoutes()
 
+	// Created here rather than in Start, so that Shutdown works even if it is
+	// called first: Start then returns http.ErrServerClosed.
+	serverConfig := cfg.GetServer()
+	server.server = &http.Server{
+		Addr:              fmt.Sprintf("%s:%d", serverConfig.Host, serverConfig.Port),
+		Handler:           router,
+		ReadHeaderTimeout: 30 * time.Second,
+	}
+
 	return server
 }
 
@@ -93,18 +102,9 @@ func customGinLogger() gin.HandlerFunc {
 
 // Start starts the HTTP server
 func (s *Server) Start() error {
-	serverConfig := s.config.GetServer()
-	addr := fmt.Sprintf("%s:%d", serverConfig.Host, serverConfig.Port)
-
-	s.server = &http.Server{
-		Addr:              addr,
-		Handler:           s.router,
-		ReadHeaderTimeout: 30 * time.Second,
-	}
-
 	slog.Info("Starting exporter server",
 		"name", s.name,
-		"address", addr,
+		"address", s.server.Addr,
 	)
 
 	return s.server.ListenAndServe()
@@ -112,17 +112,15 @@ func (s *Server) Start() error {
 
 // Shutdown gracefully shuts down the server
 func (s *Server) Shutdown() error {
-	if s.server != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
 
-		if err := s.server.Shutdown(ctx); err != nil {
-			slog.Error("Server shutdown error", "error", err)
-			return err
-		} else {
-			slog.Info("Server shutdown gracefully")
-		}
+	if err := s.server.Shutdown(ctx); err != nil {
+		slog.Error("Server shutdown error", "error", err)
+		return err
 	}
+
+	slog.Info("Server shutdown gracefully")
 
 	return nil
 }
