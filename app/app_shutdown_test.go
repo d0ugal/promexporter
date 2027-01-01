@@ -82,6 +82,7 @@ func TestRun_WaitsForScrapeInProgress(t *testing.T) {
 
 		_, err := io.ReadAll(resp.Body)
 		_ = resp.Body.Close()
+
 		scraped <- err
 	}()
 
