@@ -114,3 +114,27 @@ func TestNewTracerWithVersion_ExportsServiceVersion(t *testing.T) {
 		t.Fatal("no span was exported")
 	}
 }
+
+// A collector can create tens of thousands of spans an hour, so they must not
+// each add lines to the debug log as well.
+func TestCollectorSpan_DoesNotLog(t *testing.T) {
+	var logs bytes.Buffer
+
+	previous := slog.Default()
+	defer slog.SetDefault(previous)
+
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug})))
+
+	provider := sdktrace.NewTracerProvider()
+	enabled := &Tracer{tracer: provider.Tracer("test"), config: enabledConfig("http://unused")}
+
+	for _, tracer := range []*Tracer{enabled, {}} {
+		span := tracer.NewCollectorSpan(context.Background(), "collector", "collect")
+		span.AddEvent("event")
+		span.End()
+	}
+
+	if logs.Len() > 0 {
+		t.Errorf("spans were logged:\n%s", logs.String())
+	}
+}

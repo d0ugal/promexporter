@@ -241,31 +241,14 @@ type CollectorSpan struct {
 
 // NewCollectorSpan creates a new collector span
 func (t *Tracer) NewCollectorSpan(ctx context.Context, collectorName, operation string) *CollectorSpan {
-	slog.Debug("NewCollectorSpan called",
-		"enabled", t.IsEnabled(),
-		"collector_name", collectorName,
-		"operation", operation,
-	)
-
 	if !t.IsEnabled() {
-		slog.Debug("Tracing disabled, returning empty collector span")
 		return &CollectorSpan{ctx: ctx}
 	}
-
-	slog.Debug("Creating collector span",
-		"collector_name", collectorName,
-		"operation", operation,
-	)
 
 	ctx, span := t.StartSpanWithAttributes(ctx, operation,
 		attribute.String("service.name", t.config.ServiceName),
 		attribute.String("collector.name", collectorName),
 		attribute.String("collector.operation", operation),
-	)
-
-	slog.Debug("Collector span created successfully",
-		"span_id", span.SpanContext().SpanID().String(),
-		"trace_id", span.SpanContext().TraceID().String(),
 	)
 
 	return &CollectorSpan{
@@ -282,14 +265,7 @@ func (cs *CollectorSpan) Context() context.Context {
 // End ends the span
 func (cs *CollectorSpan) End() {
 	if cs.span != nil && cs.span.IsRecording() {
-		slog.Debug("Ending collector span",
-			"span_id", cs.span.SpanContext().SpanID().String(),
-			"trace_id", cs.span.SpanContext().TraceID().String(),
-		)
 		cs.span.End()
-		slog.Debug("Collector span ended successfully")
-	} else {
-		slog.Debug("Skipping span end - span is nil or not recording")
 	}
 }
 
@@ -313,14 +289,7 @@ func (cs *CollectorSpan) SetAttributes(attrs ...attribute.KeyValue) {
 // AddEvent adds an event to the span
 func (cs *CollectorSpan) AddEvent(name string, attrs ...attribute.KeyValue) {
 	if cs.span != nil && cs.span.IsRecording() {
-		slog.Debug("Adding event to collector span",
-			"event_name", name,
-			"span_id", cs.span.SpanContext().SpanID().String(),
-			"trace_id", cs.span.SpanContext().TraceID().String(),
-		)
 		cs.span.AddEvent(name, trace.WithAttributes(attrs...))
-	} else {
-		slog.Debug("Skipping event add - span is nil or not recording", "event_name", name)
 	}
 }
 
