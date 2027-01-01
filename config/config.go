@@ -98,7 +98,7 @@ func (p *ProfilingConfig) IsEnabled() bool {
 func (c *CollectionConfig) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	// Create a temporary struct to unmarshal into
 	type tempCollectionConfig struct {
-		DefaultInterval Duration `yaml:"default_interval"`
+		DefaultInterval *Duration `yaml:"default_interval"`
 	}
 
 	var temp tempCollectionConfig
@@ -106,8 +106,11 @@ func (c *CollectionConfig) UnmarshalYAML(unmarshal func(interface{}) error) erro
 		return err
 	}
 
-	c.DefaultInterval = temp.DefaultInterval
-	c.DefaultIntervalSet = true
+	// A collection section without an interval keeps the default.
+	if temp.DefaultInterval != nil {
+		c.DefaultInterval = *temp.DefaultInterval
+		c.DefaultIntervalSet = true
+	}
 
 	return nil
 }
