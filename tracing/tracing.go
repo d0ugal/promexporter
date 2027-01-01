@@ -4,12 +4,15 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/url"
+	"slices"
 	"time"
 
 	"github.com/d0ugal/promexporter/config"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
 	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/sdk/resource"
@@ -25,11 +28,18 @@ type Tracer struct {
 
 // NewTracer creates a new tracer instance with the given configuration
 func NewTracer(cfg *config.TracingConfig) (*Tracer, error) {
+	return NewTracerWithVersion(cfg, "")
+}
+
+// NewTracerWithVersion is NewTracer for a service whose version is known. The
+// version is attached to every span; an empty one is left out.
+func NewTracerWithVersion(cfg *config.TracingConfig, serviceVersion string) (*Tracer, error) {
 	slog.Debug("NewTracer called",
 		"enabled", cfg.IsEnabled(),
 		"service_name", cfg.ServiceName,
 		"endpoint", cfg.Endpoint,
-		"headers", cfg.Headers,
+		// Names only: the values usually hold credentials.
+		"header_names", slices.Sorted(maps.Keys(cfg.Headers)),
 	)
 
 	if !cfg.IsEnabled() {
@@ -44,6 +54,12 @@ func NewTracer(cfg *config.TracingConfig) (*Tracer, error) {
 	if err != nil {
 		slog.Error("Invalid endpoint URL", "error", err, "endpoint", cfg.Endpoint)
 		return nil, fmt.Errorf("invalid endpoint URL: %w", err)
+	}
+
+	// "localhost:4318" parses without error, but to a URL that has no host, and
+	// the exporter would then quietly send to its own default address.
+	if endpointURL.Host == "" || (endpointURL.Scheme != "http" && endpointURL.Scheme != "https") {
+		return nil, fmt.Errorf("invalid endpoint %q: expected a URL such as http://localhost:4318/v1/traces", cfg.Endpoint)
 	}
 
 	slog.Debug("Parsed endpoint URL",
@@ -90,13 +106,12 @@ func NewTracer(cfg *config.TracingConfig) (*Tracer, error) {
 	// Create resource with service information
 	slog.Debug("Creating resource", "service_name", cfg.ServiceName)
 
-	res, err := resource.New(
-		context.Background(),
-		resource.WithAttributes(
-			attribute.String("service.name", cfg.ServiceName),
-			attribute.String("service.version", "1.0.0"), // Could be made configurable
-		),
-	)
+	attrs := []attribute.KeyValue{attribute.String("service.name", cfg.ServiceName)}
+	if serviceVersion != "" {
+		attrs = append(attrs, attribute.String("service.version", serviceVersion))
+	}
+
+	res, err := resource.New(context.Background(), resource.WithAttributes(attrs...))
 	if err != nil {
 		slog.Error("Failed to create resource", "error", err)
 		return nil, fmt.Errorf("failed to create resource: %w", err)
@@ -181,11 +196,12 @@ func SetSpanAttributes(ctx context.Context, attrs ...attribute.KeyValue) {
 	}
 }
 
-// RecordSpanError records an error on the current span
+// RecordSpanError records an error on the current span and marks it as failed
 func RecordSpanError(ctx context.Context, err error, attrs ...attribute.KeyValue) {
 	span := trace.SpanFromContext(ctx)
-	if span.IsRecording() {
+	if span.IsRecording() && err != nil {
 		span.RecordError(err, trace.WithAttributes(attrs...))
+		span.SetStatus(codes.Error, err.Error())
 	}
 }
 
@@ -277,10 +293,13 @@ func (cs *CollectorSpan) End() {
 	}
 }
 
-// RecordError records an error on the span
+// RecordError records an error on the span and marks it as failed.
+// OpenTelemetry's own RecordError only adds an event, which leaves the span
+// looking successful in a trace search.
 func (cs *CollectorSpan) RecordError(err error, attrs ...attribute.KeyValue) {
-	if cs.span != nil && cs.span.IsRecording() {
+	if cs.span != nil && cs.span.IsRecording() && err != nil {
 		cs.span.RecordError(err, trace.WithAttributes(attrs...))
+		cs.span.SetStatus(codes.Error, err.Error())
 	}
 }
 

@@ -114,7 +114,12 @@ func (a *App) Build() *App {
 	// consumers call GetTracer().NewCollectorSpan(...) without a nil check.
 	tracingConfig := a.config.GetTracing()
 
-	tracer, err := tracing.NewTracer(tracingConfig)
+	serviceVersion := version.Get().Version
+	if a.versionInfo != nil {
+		serviceVersion = a.versionInfo.Version
+	}
+
+	tracer, err := tracing.NewTracerWithVersion(tracingConfig, serviceVersion)
 	if err != nil {
 		slog.Error("Failed to initialize tracing", "error", err)
 
