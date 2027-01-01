@@ -76,6 +76,7 @@ func TestRun_WaitsForScrapeInProgress(t *testing.T) {
 
 		if err != nil {
 			scraped <- err
+
 			return
 		}
 
@@ -91,8 +92,8 @@ func TestRun_WaitsForScrapeInProgress(t *testing.T) {
 	}
 
 	select {
-	case <-runReturned:
-		t.Fatal("Run returned while a scrape was in progress")
+	case err := <-runReturned:
+		t.Fatalf("Run returned while a scrape was in progress: %v", err)
 	case err := <-scraped:
 		if err != nil {
 			t.Fatalf("scrape failed: %v", err)
