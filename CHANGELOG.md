@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.14.81](https://github.com/d0ugal/promexporter/compare/v1.14.80...v1.14.81) (2027-01-01)
+
+
+### Bug Fixes
+
+* finish a scrape in progress before exiting ([4cc4d5c](https://github.com/d0ugal/promexporter/commit/4cc4d5c6d477bd7df4dfe0f96f6f1e34e9a7a444))
+* keep credentials out of trace logs and report failed spans ([3f88f5b](https://github.com/d0ugal/promexporter/commit/3f88f5be1a87dc050df0422630b7e86ca9dbc427))
+* log scrapes at debug and keep the default interval ([b97751c](https://github.com/d0ugal/promexporter/commit/b97751cb48680478162c9f473a85401d2043d084))
+* stop logging every span at debug level ([382b60d](https://github.com/d0ugal/promexporter/commit/382b60d363933a8f8742efca7f21bd4d85552866))
+
 ## [1.14.80](https://github.com/d0ugal/promexporter/compare/v1.14.79...v1.14.80) (2026-12-29)
 
 
